@@ -191,7 +191,7 @@ http-purge-test/run-purge-tests.sh --build --ng v25 --only matrix
 
 `/v/...` on the stand-in site answers `Vary: Accept-Encoding`, which produces the variants.
 
-**Inline purge setup** (`fastcgi_cache_purge PURGE from 127.0.0.1;` inside the cached PHP location, no dedicated single-purge location; Purge All keeps its own location). This is the module code that changed after 4.0.0-rc2 (the inline protocol is now picked by the location's upstream, #83), so run these first when moving to a newer release.
+**Inline purge setup** (`fastcgi_cache_purge PURGE from 127.0.0.1;` inside the cached PHP location, no dedicated single-purge location; Purge All keeps its own location). These exercise the module's inline-purge handling.
 
 | Scenario | Mode | Proves |
 | --- | --- | --- |
