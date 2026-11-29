@@ -116,10 +116,24 @@ http {
 CONF
 $NG/sbin/nginx -t -c $NG/conf/nginx.conf 2>&1 | tail -1
 [ -f /tmp/fpm.pid ] && kill -0 $(cat /tmp/fpm.pid) 2>/dev/null || $PHP_FPM -y $HERE/fpm.conf --allow-to-run-as-root
-for pf in $V4/logs/nginx.pid ${V4}303/logs/nginx.pid ${V4}256/logs/nginx.pid; do
+for pf in $V4/logs/nginx.pid ${V4}303/logs/nginx.pid ${V4}256/logs/nginx.pid $V4/logs/pb-nginx.pid; do
   [ -f $pf ] && kill -0 $(cat $pf) 2>/dev/null && kill $(cat $pf) 2>/dev/null; done; sleep 1
+# the pid files above only know the builds under THIS $NGROOT: also stop any other nginx that still holds :8081
+# (leftover of another build / NGROOT / a crashed run), or the new nginx cannot bind and the scenario runs against the old one
+# (run through bash so a lost exec bit cannot matter; exit 2 = cannot look, then the start check below decides)
+if [ -f "$HERE/stop-8081.sh" ]; then
+  bash "$HERE/stop-8081.sh" 8081; rc=$?
+  [ $rc -eq 1 ] && { echo "nginx.sh: :8081 is not free, refusing to run $MODE" >&2; exit 1; }
+else
+  echo "nginx.sh: stop-8081.sh missing next to nginx.sh, only the pid files were checked" >&2
+fi
 rm -rf /tmp/npp-cache/* /tmp/npp-other/* /tmp/npp-temp; rm -f $NG/conf/state/*
 # scanfail runs the workers as nobody: its temp dirs (left over from root runs) must be writable
 # ... and so must the cache dirs, or the worker cannot even write the cache (warm() then caches nothing)
 if [ "$MODE" = scanfail ]; then chown -R nobody:nogroup $NG/*_temp /tmp/npp-cache /tmp/npp-other 2>/dev/null; else chown -R root:root $NG/*_temp /tmp/npp-cache /tmp/npp-other 2>/dev/null; fi
-$NG/sbin/nginx -c $NG/conf/nginx.conf && sleep 1 && echo "nginx up: $MODE ($NG)"
+if ! $NG/sbin/nginx -c $NG/conf/nginx.conf; then
+  echo "nginx.sh: nginx failed to start ($MODE, $NG):" >&2; tail -n 3 $NG/logs/error.log >&2; exit 1
+fi
+sleep 1
+kill -0 "$(cat $NG/logs/nginx.pid 2>/dev/null)" 2>/dev/null || { echo "nginx.sh: nginx is not running after start ($MODE, $NG)" >&2; exit 1; }
+echo "nginx up: $MODE ($NG)"

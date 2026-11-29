@@ -23,7 +23,7 @@ http-purge-test/run-purge-tests.sh --only mock
 http-purge-test/run-purge-tests.sh --build --only matrix sync ambig   # first run compiles nginx
 ```
 
-> **Run it somewhere disposable.** The real-nginx part runs nginx and php-fpm as root, writes fixed names under `/tmp`, wipes the page cache between scenarios and stops any nginx from its own builds. The mock harness is harmless.
+> **Run it somewhere disposable.** The real-nginx part runs nginx and php-fpm as root, writes fixed names under `/tmp`, wipes the page cache between scenarios and stops any nginx that holds `:8081`, whichever build it came from (`stop-8081.sh`; `NPP_KEEP_FOREIGN_8081=1` limits it to its own builds). The mock harness is harmless.
 
 ## Files
 
@@ -36,7 +36,8 @@ http-purge-test/run-purge-tests.sh --build --only matrix sync ambig   # first ru
 | `traffic-test.php` | Mock suite for the traffic hit ratio (sampling, restart detection, Preload All exclusion, dashboard card). |
 | `e2e.php` | Real-nginx scenarios (one per invocation). |
 | `matrix.sh` | Per scenario: configure nginx, run `e2e.php`, print `PASS` / `FAIL` / `SKIP`. |
-| `nginx.sh` | Writes `nginx.conf` for one mode, restarts nginx (and php-fpm), empties the cache. |
+| `nginx.sh` | Writes `nginx.conf` for one mode, restarts nginx (and php-fpm), empties the cache. Exits `1` if nginx does not come up. |
+| `stop-8081.sh` | Stops any nginx holding `:8081` (other prefix / `NGROOT` / benchmark / crashed run). Called by `nginx.sh`; needs only `/proc`; never touches a non-nginx process. |
 | `build-nginx.sh` | Builds nginx + one `ngx_cache_purge` ref (v4 = tag `4.0.2`, v3.0 / v2.5 = branches) and stamps the result with `.module-ref`. |
 | `delayproxy.py` | Holds answers for a few seconds to force a Purge All timeout. |
 | `wakelistener.py` | Stands in for `admin-ajax.php` in `deferred_waiter`: answers `200`, logs every POST. |
@@ -326,7 +327,7 @@ rm -rf http-purge-test/ng http-purge-test/build        # only to drop the builds
 | `nginx build missing: ... - run with --build` (exit `2`) | Add `--build`, or run `build-nginx.sh` for that ref. |
 | `nginx build at ... was made from ngx_cache_purge '...', want '4.0.2'` (exit `2`) | The prefix holds a binary built from another module ref (or before stamping existed). Add `--build` to rebuild it. |
 | `purge-http.php not found - set PLUGIN_FILE=...` (exit `2`) | Run from a plugin checkout or set `PLUGIN_FILE`. |
-| Scenario fails right after a crashed run, or `Address already in use` on `8081` / `8090` | Leftover nginx/php-fpm/delay proxy. Clean up and retry. |
+| Scenario fails right after a crashed run, or `Address already in use` on `8081` / `8090` | Leftover nginx/php-fpm/delay proxy. `nginx.sh` now stops any nginx on `:8081` itself (set `NPP_KEEP_FOREIGN_8081=1` to disable); a non-nginx process on the port or an nginx that cannot start is reported as `ERROR (harness ...)`, not `FAIL`. |
 | `SKIP deletefail` | Not a failure: the filesystem under `/tmp/npp-cache` doesn't support `chattr +i`. |
 | `scanfail`: `precondition: worker (nobody) can write to /tmp/npp-cache` fails | Workers run as `nobody`; `nginx.sh` chowns the dirs, which needs root. |
 | nginx build fails | Check `conf-*.log` / `make-*.log` in the build dir and the `-dev` packages. |

@@ -15,7 +15,15 @@ for p in $(pgrep -f "python3 .*delayproxy"); do kill $p 2>/dev/null; done
 (DELAY=${DELAY:-3} setsid nohup python3 "$HERE/delayproxy.py" >/dev/null 2>&1 < /dev/null &)
 FAILED=0
 for s in "${SC[@]}"; do
-  NG=$NG "$HERE/nginx.sh" "${MODE[$s]}" >/dev/null 2>&1
+  # a nginx that did not come up (port busy, bad config) is a harness error, not a plugin FAIL, and e2e.php must not run
+  # against whatever else answers on :8081
+  # (output goes to a file, not a $(...) pipe: the daemons nginx.sh starts must never be able to hold a pipe open)
+  nglog=$(mktemp)
+  if ! NG=$NG "$HERE/nginx.sh" "${MODE[$s]}" >"$nglog" 2>&1; then
+    printf "%-14s ERROR (harness: nginx did not start; the plugin was not tested)\n" "$s"; tail -n 3 "$nglog" | sed 's/^/    /'
+    rm -f "$nglog"; FAILED=$((FAILED+1)); continue
+  fi
+  rm -f "$nglog"
   out=$(timeout 240 php "$HERE/e2e.php" "$s" "$PLUGIN" $E2E_EXTRA 2>&1); rc=$?
   if [ $rc -eq 0 ]; then if echo "$out" | grep -q '^SKIP'; then printf "%-14s SKIP\n" "$s"; else printf "%-14s PASS\n" "$s"; fi; else printf "%-14s FAIL\n" "$s"; echo "$out" | grep FAIL | head -5; FAILED=$((FAILED+1)); fi
   # (removed) if [ $rc -eq 0 ]; then printf "%-14s PASS\n" "$s"; else printf "%-14s FAIL\n" "$s"; echo "$out" | grep FAIL | head -5; FAILED=$((FAILED+1)); fi
