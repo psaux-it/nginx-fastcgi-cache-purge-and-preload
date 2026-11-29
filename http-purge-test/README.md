@@ -37,7 +37,7 @@ http-purge-test/run-purge-tests.sh --build --only matrix sync ambig   # first ru
 | `e2e.php` | Real-nginx scenarios (one per invocation). |
 | `matrix.sh` | Per scenario: configure nginx, run `e2e.php`, print `PASS` / `FAIL` / `SKIP`. |
 | `nginx.sh` | Writes `nginx.conf` for one mode, restarts nginx (and php-fpm), empties the cache. |
-| `build-nginx.sh` | Builds nginx + one `ngx_cache_purge` branch (v4, v3.0, v2.5). |
+| `build-nginx.sh` | Builds nginx + one `ngx_cache_purge` ref (v4 = tag `4.0.2`, v3.0 / v2.5 = branches) and stamps the result with `.module-ref`. |
 | `delayproxy.py` | Holds answers for a few seconds to force a Purge All timeout. |
 | `wakelistener.py` | Stands in for `admin-ajax.php` in `deferred_waiter`: answers `200`, logs every POST. |
 | `fpm.conf`, `site/index.php` | php-fpm pool and WordPress stand-in (every path answers a cacheable `200`). |
@@ -90,16 +90,18 @@ http-purge-test/run-purge-tests.sh --build --ng v25 --only matrix
 | --- | --- |
 | `--only mock` / `--only matrix` | Run one layer (default: both). |
 | `--ng v4` / `v30` / `v25` | Module build to test (default `v4`). |
-| `--build` | Build the selected nginx if missing (otherwise exit `2`). |
+| `--build` | Build the selected nginx if it is missing or was built from another module ref than the one under test (otherwise exit `2`). |
 | `SCENARIO ...` | Matrix scenarios to run (default: all for `v4`). |
 
 ### Module builds
 
-| `--ng` | Branch | Prefix under `$NGROOT` | Default scenarios | Notes |
+| `--ng` | Ref | Prefix under `$NGROOT` | Default scenarios | Notes |
 | --- | --- | --- | --- | --- |
-| `v4` | `releases/stable-4.0` | `nginx-run` | all 26 | `--with-threads`; status endpoint + error-code catalog. |
+| `v4` | tag `4.0.2` | `nginx-run` | all 26 | `--with-threads`; status endpoint + error-code catalog. Pinned to the release tag, not the moving `releases/stable-4.0` branch. |
 | `v30` | `releases/stable-3.0` | `nginx-run303` | `sync`, `ambig` | Wrapper passes `v30` to `e2e.php` (affects `legacy_off`). |
 | `v25` | `releases/stable-2.5` | `nginx-run256` | `v25` | Single purge only, no Purge All location. |
+
+`build-nginx.sh` writes `$PREFIX/.module-ref` (`<ref> <commit>`) and `$PREFIX/.module-src` after a successful build. The runner compares the stamp with the ref under test and refuses to reuse a binary built from another one (an older release candidate, an earlier release, a build with no stamp): it exits `2`, or rebuilds with `--build`. The module checkout is cached per ref under `$BUILD/mod-<ref>` and is re-fetched on every build. To test another tag or branch, set `NGX_CACHE_PURGE_REF` (applies to the selected `--ng`).
 
 ## What is covered
 
@@ -242,7 +244,7 @@ Part B, waiter dead (killed), WP-Cron alone:
 php http-purge-test/run.php includes/purge-http.php                    # mock
 php http-purge-test/traffic-test.php includes/purge-http.php           # traffic hit ratio (add -v to list every check)
 
-http-purge-test/build-nginx.sh releases/stable-4.0 http-purge-test/ng/nginx-run      # v4
+http-purge-test/build-nginx.sh 4.0.2 http-purge-test/ng/nginx-run                    # v4
 http-purge-test/build-nginx.sh releases/stable-3.0 http-purge-test/ng/nginx-run303   # v3.0
 http-purge-test/build-nginx.sh releases/stable-2.5 http-purge-test/ng/nginx-run256   # v2.5
 
@@ -265,6 +267,7 @@ php http-purge-test/e2e.php race_timeout includes/purge-http.php
 | --- | --- | --- |
 | `PLUGIN_FILE` | `purge-http.php` under test | deployed plugin in Docker, else `../includes/purge-http.php` |
 | `NGROOT` | Where nginx builds live | `http-purge-test/ng` |
+| `NGX_CACHE_PURGE_REF` | `ngx_cache_purge` tag/branch for the selected `--ng` (run-purge-tests.sh) | `4.0.2` for v4 |
 | `BUILD` | Source/build cache for `build-nginx.sh` | `http-purge-test/build` |
 | `NG` | nginx prefix for `nginx.sh` / `matrix.sh` | `$NGROOT/nginx-run` (set from `--ng`) |
 | `PHP_FPM` | php-fpm binary | `php-fpm8.3`, else `php-fpm` |
@@ -307,7 +310,8 @@ rm -rf http-purge-test/ng http-purge-test/build        # only to drop the builds
 
 | Symptom | Cause / fix |
 | --- | --- |
-| `nginx build missing: ... - run with --build` (exit `2`) | Add `--build`, or run `build-nginx.sh` for that branch. |
+| `nginx build missing: ... - run with --build` (exit `2`) | Add `--build`, or run `build-nginx.sh` for that ref. |
+| `nginx build at ... was made from ngx_cache_purge '...', want '4.0.2'` (exit `2`) | The prefix holds a binary built from another module ref (or before stamping existed). Add `--build` to rebuild it. |
 | `purge-http.php not found - set PLUGIN_FILE=...` (exit `2`) | Run from a plugin checkout or set `PLUGIN_FILE`. |
 | Scenario fails right after a crashed run, or `Address already in use` on `8081` / `8090` | Leftover nginx/php-fpm/delay proxy. Clean up and retry. |
 | `SKIP deletefail` | Not a failure: the filesystem under `/tmp/npp-cache` doesn't support `chattr +i`. |

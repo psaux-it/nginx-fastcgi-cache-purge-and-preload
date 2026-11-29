@@ -180,7 +180,7 @@ Run from a checkout of the plugin repo; everything below is relative to the repo
 ```bash
 # 0. build nginx + the module (installs under http-purge-test/ng/, module checkout in http-purge-test/ng/build/)
 apt-get install -y build-essential libpcre2-dev zlib1g-dev libssl-dev php-cli php-fpm git
-http-purge-test/build-nginx.sh releases/stable-4.0 http-purge-test/ng/nginx-run
+http-purge-test/build-nginx.sh 4.0.2 http-purge-test/ng/nginx-run
 
 # 1. run the harness (needs root: drop_caches, php-fpm as root)
 export CACHE=/var/cache/npp-bench/cache OTHER=/var/cache/npp-bench/other   # point at the volume you want to test
@@ -188,7 +188,7 @@ http-purge-test/benchmark/run-all.sh          # full matrix, ~30 minutes
 python3 http-purge-test/benchmark/report.py   # Markdown tables from results/results*.jsonl
 ```
 
-Defaults (override with env vars if your layout differs): `PLUGIN` = repo root, `NGROOT` = `http-purge-test/ng`, `NG` = `$NGROOT/nginx-run`, `MODULE` = `$NGROOT/build/mod-releases_stable-4.0`.
+Defaults (override with env vars if your layout differs): `PLUGIN` = repo root, `NGROOT` = `http-purge-test/ng`, `NG` = `$NGROOT/nginx-run`, `MODULE` = the checkout named in `$NG/.module-src` (written by `build-nginx.sh`), else `$NGROOT/build/mod-4.0.2`.
 
 Quick check on your own disk: `python3 http-purge-test/benchmark/bench.py --profiles wp:20000 --temps cold --methods module-sync,php --reps 1 --out /tmp/quick.jsonl`.
 

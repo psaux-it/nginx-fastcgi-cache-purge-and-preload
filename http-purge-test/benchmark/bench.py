@@ -23,7 +23,20 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PLUGIN = os.environ.get("PLUGIN", os.path.abspath(os.path.join(HERE, "..", "..")))
 NGROOT = os.environ.get("NGROOT", os.path.abspath(os.path.join(HERE, "..", "ng")))
 NG = os.environ.get("NG", os.path.join(NGROOT, "nginx-run"))
-MODULE = os.environ.get("MODULE", os.path.join(NGROOT, "build", "mod-releases_stable-4.0"))
+
+
+def _module_default():
+    # build-nginx.sh stamps the checkout the binary was built from; fall back to the pinned v4 release tag.
+    try:
+        src = open(os.path.join(NG, ".module-src")).read().strip()
+        if os.path.isdir(src):
+            return src
+    except OSError:
+        pass
+    return os.path.join(NGROOT, "build", "mod-4.0.2")
+
+
+MODULE = os.environ.get("MODULE") or _module_default()
 PHP_FPM = os.environ.get("PHP_FPM", shutil.which("php-fpm8.3") or shutil.which("php-fpm"))
 CACHE = os.environ.get("CACHE", "/var/cache/npp-bench/cache")
 OTHER = os.environ.get("OTHER", "/var/cache/npp-bench/other")

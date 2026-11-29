@@ -394,7 +394,7 @@ def env_info(args, cold_ok):
 def preflight():
     missing = []
     if not os.path.exists(f"{B.NG}/sbin/nginx"):
-        missing.append(f"nginx build not found at {B.NG}  ->  http-purge-test/build-nginx.sh releases/stable-4.0 http-purge-test/ng/nginx-run")
+        missing.append(f"nginx build not found at {B.NG}  ->  http-purge-test/build-nginx.sh 4.0.2 http-purge-test/ng/nginx-run")
     for tool in (RG_BIN, PHPBIN):
         if not shutil.which(tool):
             missing.append(f"{tool} not on PATH")

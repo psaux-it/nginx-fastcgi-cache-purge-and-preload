@@ -25,7 +25,7 @@ It reuses `../benchmark/bench.py` (nginx start/stop, cache population, `get`, `t
 ## Requirements
 
 Root (php-fpm as root, `/proc/sys/vm/drop_caches`), the nginx + ngx_cache_purge v4 build from
-`../build-nginx.sh releases/stable-4.0 <prefix>/ng/nginx-run`, `php` with the curl extension, `php-fpm`, `rg`, Python 3.
+`../build-nginx.sh 4.0.2 <prefix>/ng/nginx-run`, `php` with the curl extension, `php-fpm`, `rg`, Python 3.
 The harness `rm -rf`s its cache directory: it refuses to run unless the path contains `bench` or `npp-`
 (or `NPP_BENCH_FORCE_WIPE=1`).
 
