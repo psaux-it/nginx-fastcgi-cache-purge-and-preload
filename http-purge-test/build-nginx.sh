@@ -14,8 +14,13 @@ set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 REF=${1:?usage: build-nginx.sh <ngx_cache_purge ref> <install prefix>}; PFX=${2:?usage: build-nginx.sh <ngx_cache_purge ref> <install prefix>}
 TAG=${REF//\//_}; NGROOT=${NGROOT:-$HERE/ng}; B=${BUILD:-$NGROOT/build}
+# The script changes directory below, so a relative prefix (as in "build-nginx.sh 4.0.2 http-purge-test/ng/nginx-run") would be
+# baked into nginx relative to nginx-src/ and installed there, not where the runner and the benchmarks look for it.
+abspath() { mkdir -p "$1" && (cd "$1" && pwd); }
+B=$(abspath "$B"); PFX=$(abspath "$PFX")
 MOD=$B/mod-$TAG
-mkdir -p "$B"; cd "$B"
+trap 'echo "build-nginx.sh: FAILED (ref $REF); logs: $B/conf-$TAG.log $B/make-$TAG.log" >&2' ERR
+cd "$B"
 [ -d nginx-src ] || git -c advice.detachedHead=false clone -q --depth 1 --branch release-1.31.6 https://github.com/nginx/nginx.git nginx-src
 if [ -d "$MOD/.git" ]; then
     git -C "$MOD" fetch -q --depth 1 origin "$REF" && git -C "$MOD" -c advice.detachedHead=false checkout -q --force FETCH_HEAD \
@@ -27,6 +32,8 @@ COMMIT=$(git -C "$MOD" rev-parse --short HEAD)
 # the v4 line (background queue, thread pool) is the one that has ngx_cache_purge_queue.c; v2.5 / v3.0 do not
 THREADS=""; [ -f "$MOD/ngx_cache_purge_queue.c" ] && THREADS="--with-threads"
 cd nginx-src
+# a stamp must never outlive the binary it describes: drop it now, write it again only after a complete install
+rm -f "$PFX/.module-ref" "$PFX/.module-src"
 make clean >/dev/null 2>&1 || true
 ./auto/configure --prefix="$PFX" $THREADS --add-module="$MOD" > ../conf-$TAG.log 2>&1
 make -j"$(nproc)" > ../make-$TAG.log 2>&1

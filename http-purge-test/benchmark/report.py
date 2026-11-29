@@ -45,6 +45,11 @@ def main():
     w(f"- {env['nginx']}, {env['php']}")
     w(f"- ngx_cache_purge: `{env['module'].splitlines()[0]}` ({env['module'].splitlines()[-1].split(' ', 1)[0]})")
     w(f"- NPPP plugin: branch `{env['plugin'].splitlines()[-1]}` ({env['plugin'].splitlines()[0].split(' ', 1)[0]})")
+    for part in ("results-bq-env.json", "results-scale-env.json"):   # the sections below come from other runs: same module?
+        p = os.path.join(RESULTS, part)
+        other = json.load(open(p)).get("module", "").splitlines()[:1] if os.path.exists(p) else []
+        if other and other != env["module"].splitlines()[:1]:
+            w(f"- NOTE: `{part[:-9]}.jsonl` was recorded against ngx_cache_purge `{other[0]}`, not the version above")
     w("")
 
     # ---- main matrix -------------------------------------------------------------

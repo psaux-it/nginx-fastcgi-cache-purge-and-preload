@@ -190,6 +190,8 @@ python3 http-purge-test/benchmark/report.py   # Markdown tables from results/res
 
 Defaults (override with env vars if your layout differs): `PLUGIN` = repo root, `NGROOT` = `http-purge-test/ng`, `NG` = `$NGROOT/nginx-run`, `MODULE` = the checkout named in `$NG/.module-src` (written by `build-nginx.sh`), else `$NGROOT/build/mod-4.0.2`.
 
+Both benchmarks read `$NG/.module-ref`, record it as `module` in the `-env.json` and refuse a binary without that stamp (a build that did not come from `build-nginx.sh`; `NPP_BENCH_ALLOW_UNSTAMPED=1` measures it anyway). `bench.py` also refuses to append to a results file that was recorded against another module version, because `report.py` pools every row of `results*.jsonl` under one `results-env.json` label (`NPP_BENCH_MIX_MODULES=1` overrides). The results shipped in `results/` were recorded on 4.0.0-rc2: move them aside or pass another `--out` before measuring 4.0.2. `report.py` notes it when `results-bq` or `results-scale` come from another module version than `results`.
+
 Quick check on your own disk: `python3 http-purge-test/benchmark/bench.py --profiles wp:20000 --temps cold --methods module-sync,php --reps 1 --out /tmp/quick.jsonl`.
 
 Files (all under `http-purge-test/benchmark/`): `bench.py` (orchestrator, nginx conf generator, probes), `php_delete.php` (extracts and runs the plugin's real `nppp_delete_tree()`), `site/index.php` (log-normal body sizes), `fpm.conf`, `run-all.sh`, `report.py`, raw data and environment snapshots in `results/` (`results*.jsonl`, `results*-env.json`).

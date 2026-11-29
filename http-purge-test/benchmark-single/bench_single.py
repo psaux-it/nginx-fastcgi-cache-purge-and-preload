@@ -383,7 +383,7 @@ def env_info(args, cold_ok):
         "mem_mb": int(sh("free -m | awk '/Mem:/{print $2}'") or 0), "fs": sh("df -T " + B.CACHE.rsplit("/", 1)[0] + " | tail -1 | awk '{print $2, $1}'"),
         "rotational": rota, "cold_method": "drop_caches" if cold_ok else "unavailable",
         "nginx": sh(f"{B.NG}/sbin/nginx -V 2>&1 | head -1"), "workers": WORKERS,
-        "module": sh(f"git -C {B.MODULE} describe --tags --always 2>/dev/null; git -C {B.MODULE} log --oneline -1"),
+        "module": B.module_info(), "module_ref": B.module_stamp(),
         "php": sh(f"{PHPBIN} -v | head -1"), "rg": sh(f"{RG_BIN} --version | head -1"),
         "plugin": sh(f"git -C {B.PLUGIN} log --oneline -1; git -C {B.PLUGIN} branch --show-current"),
         "worker_cpus": args.taskset or "all", "index_entries": args.index_entries, "seed": args.seed,
@@ -402,6 +402,7 @@ def preflight():
         missing.append("php-fpm not found (apt-get install php-fpm)")
     if missing:
         sys.exit("preflight failed:\n  " + "\n  ".join(missing))
+    B.check_module_build()   # appended runs are told apart by "run", so only an unstamped (unknown-version) binary is refused here
     if not any(h in B.CACHE for h in SAFE_WIPE_HINTS) and not os.environ.get("NPP_BENCH_FORCE_WIPE"):
         sys.exit(f"refusing to wipe CACHE={B.CACHE}: the harness rm -rf's it before every run. Use a dedicated directory "
                  f"(its path should contain 'bench' or 'npp-'), or set NPP_BENCH_FORCE_WIPE=1.")

@@ -44,6 +44,41 @@ PORT = 8081
 PROFILES = {"wp": 24, "heavy": 48}  # median body size in KB (log-normal, sigma 0.9)
 
 
+def module_stamp():
+    """The "<ref> <commit>" stamp build-nginx.sh wrote next to the binary; "" for a build made before the stamp existed."""
+    try:
+        return open(os.path.join(NG, ".module-ref")).read().strip()
+    except OSError:
+        return ""
+
+
+def module_info():
+    """Label line + "<commit> <subject>" line (report.py and report_single.py read the first and the last line).
+    The label is the stamped ref: `git describe` loses the tag name once the checkout was refreshed with `git fetch origin <tag>`."""
+    cmd = lambda c: subprocess.run(c, shell=True, capture_output=True, text=True).stdout.strip()
+    label = module_stamp().split(" ", 1)[0] or cmd(f"git -C {MODULE} describe --tags --always 2>/dev/null")
+    return "\n".join(x for x in (label, cmd(f"git -C {MODULE} log --oneline -1 2>/dev/null")) if x)
+
+
+def check_module_build(env_path=None):
+    """Refuse to measure a binary whose ngx_cache_purge version is unknown, and (with env_path) to append rows to results that
+    were recorded against another module: report.py pools every row of a results file under one results-env.json label."""
+    if not module_stamp() and not os.environ.get("NPP_BENCH_ALLOW_UNSTAMPED"):
+        sys.exit(f"{NG} has no .module-ref stamp, so the module version of this binary is unknown (not built by build-nginx.sh?).\n"
+                 f"  rebuild it: http-purge-test/build-nginx.sh 4.0.2 {NG}   (NPP_BENCH_ALLOW_UNSTAMPED=1 measures it anyway)")
+    if not env_path or os.environ.get("NPP_BENCH_MIX_MODULES"):
+        return
+    try:
+        old = json.load(open(env_path)).get("module", "").splitlines()[:1]
+    except (OSError, ValueError):
+        return
+    new = module_info().splitlines()[:1]
+    if old and new and old != new:
+        sys.exit(f"{env_path} was recorded against ngx_cache_purge '{old[0]}', this build is '{new[0]}': the run would append to the same\n"
+                 f".jsonl and report.py would label all rows '{new[0]}'. Move the old results aside or pass another --out "
+                 f"(NPP_BENCH_MIX_MODULES=1 overrides).")
+
+
 def sh(cmd, check=True, **kw):
     return subprocess.run(cmd, shell=True, check=check, capture_output=True, text=True, **kw)
 
@@ -295,7 +330,7 @@ def env_info():
             "cpus": os.cpu_count(), "mem_mb": int(sh("free -m | awk '/Mem:/{print $2}'").stdout),
             "fs": sh(f"df -T {CACHE.rsplit('/',1)[0] if os.path.isdir(CACHE.rsplit('/',1)[0]) else '/tmp'} | tail -1 | awk '{{print $2, $1}}'").stdout.strip(),
             "nginx": nginx_v, "php": sh("php -v | head -1").stdout.strip(),
-            "module": sh(f"git -C {MODULE} describe --tags --always 2>/dev/null; git -C {MODULE} log --oneline -1").stdout.strip(),
+            "module": module_info(), "module_ref": module_stamp(),
             "plugin": sh(f"git -C {PLUGIN} log --oneline -1; git -C {PLUGIN} branch --show-current").stdout.strip()}
 
 
@@ -309,6 +344,7 @@ def main():
     a = ap.parse_args()
     os.makedirs(os.path.dirname(CACHE), exist_ok=True)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
+    check_module_build(a.out.replace(".jsonl", "-env.json"))
     with open(a.out.replace(".jsonl", "-env.json"), "w") as f:
         json.dump(env_info(), f, indent=2)
     combos = [tuple(x.split(":")) for x in a.profiles.split(",")]

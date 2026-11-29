@@ -97,7 +97,7 @@ http-purge-test/run-purge-tests.sh --build --ng v25 --only matrix
 
 | `--ng` | Ref | Prefix under `$NGROOT` | Default scenarios | Notes |
 | --- | --- | --- | --- | --- |
-| `v4` | tag `4.0.2` | `nginx-run` | all 26 | `--with-threads`; status endpoint + error-code catalog. Pinned to the release tag, not the moving `releases/stable-4.0` branch. |
+| `v4` | tag `4.0.2` | `nginx-run` | all 36 | `--with-threads`; status endpoint + error-code catalog. Pinned to the release tag, not the moving `releases/stable-4.0` branch. |
 | `v30` | `releases/stable-3.0` | `nginx-run303` | `sync`, `ambig` | Wrapper passes `v30` to `e2e.php` (affects `legacy_off`). |
 | `v25` | `releases/stable-2.5` | `nginx-run256` | `v25` | Single purge only, no Purge All location. |
 
@@ -140,7 +140,7 @@ http-purge-test/run-purge-tests.sh --build --ng v25 --only matrix
 
 ### Real-nginx scenarios
 
-26 scenarios run by default on v4.
+36 scenarios run by default on v4.
 
 **Core**
 
@@ -190,6 +190,19 @@ http-purge-test/run-purge-tests.sh --build --ng v25 --only matrix
 | `vary_off` | `vary_off` | `200 no_match` while variants are still cached | pin the known limitation: `'miss'`, variants stay (workaround: `nppp_http_purge_trust_miss => false`) |
 
 `/v/...` on the stand-in site answers `Vary: Accept-Encoding`, which produces the variants.
+
+**Inline purge setup** (`fastcgi_cache_purge PURGE from 127.0.0.1;` inside the cached PHP location, no dedicated single-purge location; Purge All keeps its own location). This is the module code that changed after 4.0.0-rc2 (the inline protocol is now picked by the location's upstream, #83), so run these first when moving to a newer release.
+
+| Scenario | Mode | Proves |
+| --- | --- | --- |
+| `inline` | `inline` | Key without `$request_method`: the GET probe on the prefixed endpoint proves nothing, so the plugin sends `PURGE` to the page's own URL and learns that target (one request per later purge); the query string survives; a miss answered to `PURGE` is not trusted; Purge All works through `GET` → `405` → `PURGE`. |
+| `inline_wp` | `inline_wp` | Same on a WordPress-like upstream where the purge prefix answers a cacheable `404`. |
+| `inline_try` | `inline_try` | Same with the purge in a named location reached through `try_files`. |
+| `inline_map` | `inline_map` | Method-keyed cache repaired with a `map` that turns `PURGE` into `GET`: inline purge works. |
+| `inline_rm` | `inline_rm` | Key carries `$request_method`: a `PURGE` can never build the key of the GET-cached page → never a false success, the filesystem purge follows. |
+| `inline_denied` | `inline_denied` | `from` list excludes the client → `403`, locks single only, the admin gets the whitelist hint. |
+| `inline_switch` | `inline` → `sync` | Inline first, dedicated location later: the learned page-URL target is dropped and the plugin goes back to `GET` on the dedicated endpoint. |
+| `noloc` | `noloc` | No purge location at all: `false`, nothing learned, no notice, no new probe for 6 hours. |
 
 **Other module line**
 
