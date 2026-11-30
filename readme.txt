@@ -24,7 +24,7 @@ Supports `fastcgi_cache`, `proxy_cache`, `scgi_cache` and `uwsgi_cache`, and kee
 * Linux server running Nginx, either as the backend server or as a reverse proxy in front of Apache / PHP-FPM. Nginx holds the cache; in Varnish-only mode Varnish does.
 * PHP 7.4+ with `shell_exec` and `exec` enabled, and `wget` (or GNU wget2 2.1.0+) for Preload.
 * Write access for the PHP user to the Nginx cache directory. A bindfs one-liner and a Docker setup are linked below.
-* Optional: `safexec` (privilege-dropping wrapper), `ripgrep` (fast single-URL purge) and the `ngx_cache_purge` module (HTTP Purge).
+* Optional: `safexec` (privilege-dropping wrapper), `ripgrep` (fast single-URL purge) and the `ngx_cache_purge` module, denji branch (HTTP Purge).
 
 Not for standalone Apache, restricted shared hosting, or hosts where `shell_exec` and `exec` are disabled.
 
@@ -218,7 +218,7 @@ The banned IP, jail, event type, timestamp and looked-up network details, in a d
 
 No. The `ngx_cache_purge` module is optional. When available, NPP uses it as the first purge path (HTTP Purge). If it is not present, NPP automatically falls back to a URL index lookup and then a full filesystem scan. Nothing breaks either way.
 
-We recommend it wherever you can install it. HTTP Purge is the fastest single-URL purge path: Nginx deletes the cache entry itself, so nothing has to scan the cache directory, and Purge All can use it too. NPP supports the [nginx-modules/ngx_cache_purge](https://github.com/nginx-modules/ngx_cache_purge) fork in versions 2.3, 2.5/3 and 4. Version 4 adds generation-key mode, background-queue confirmation for Purge All and the data for the Traffic Hit Ratio card. The module is not bundled with NPP. You install it on your Nginx server, and the Help tab has the setup.
+We recommend it wherever you can install it. HTTP Purge is the fastest single-URL purge path: Nginx deletes the cache entry itself, so nothing has to scan the cache directory, and Purge All can use it too. NPP fully supports the denji branch of [ngx_cache_purge](https://github.com/nginx-modules/ngx_cache_purge) in versions 2.3, 2.5/3 and 4. Version 4 adds generation-key mode, background-queue confirmation for Purge All and the data for the Traffic Hit Ratio card. The module is not bundled with NPP. You install it on your Nginx server, and the Help tab has the setup.
 
 = Which command-line utilities and tools are required? =
 
@@ -282,7 +282,7 @@ NPP supports **FastCGI**, **Proxy**, **SCGI**, and **uWSGI** cache methods. The 
 
 HTTP Purge is an optional fast‑path that uses Nginx's `ngx_cache_purge` module to delete cache entries via a simple HTTP request. It is the fastest possible single‑URL purge method because it avoids any filesystem scan.
 
-Install the [nginx-modules/ngx_cache_purge](https://github.com/nginx-modules/ngx_cache_purge) module on your Nginx server, then follow **Help tab → HTTP Purge**. The Traffic Hit Ratio card and the background Purge All queue need version 4 and its status location. On version 2 or 3 leave **Cache Status Path** empty.
+Install the denji branch of [nginx-modules/ngx_cache_purge](https://github.com/nginx-modules/ngx_cache_purge) module on your Nginx server, then follow **Help tab → HTTP Purge**. The Traffic Hit Ratio card and the background Purge All queue need version 4 and its status location. On version 2 or 3 leave **Cache Status Path** empty.
 
 = What is RG Purge and should I enable it? =
 
@@ -390,7 +390,7 @@ This layered approach keeps purges fast and safe even on large WooCommerce sites
 * NEW: "Varnish-Only Mode" — For setups where Nginx has no cache and Varnish is the only cache layer (Nginx → Varnish → Apache / PHP-FPM). Purge, Purge All and Preload go through Varnish only.
 * NEW: GNU Wget2 (2.1.0+) support for Preload alongside wget 1.x, including a new "Wget Binary" setting (Auto, wget, wget2) for distributions that ship it only as `wget2`. wget 1.x behavior is unchanged. Running wget2 under safexec requires safexec 1.9.8+.
 * NEW: "Preload Threads" setting (wget2 only, 1-5, default 1) to run the Preload All crawl with parallel requests. Single-page and related-page preloads stay sequential.
-* NEW: HTTP Purge now works with ngx_cache_purge v2.3, v2.5/v3 and v4, including v4 generation mode, inline `PURGE` setups and Purge All with background queue status. It falls back to the filesystem purge whenever HTTP can't confirm the work is done.
+* NEW: HTTP Purge now fully supports the denji branch of the ngx_cache_purge module (v2.3, v2.5/v3 and v4), including v4 generation mode, inline `PURGE` setups and Purge All with background queue status. It falls back to the filesystem purge whenever HTTP can't confirm the work is done.
 * Fixed: Reactivating the plugin now re-arms the scheduled preload (deactivation cleared the cron event but kept the schedule setting).
 * Fixed: Deactivation no longer deletes the Fail2Ban worker's lock files, and clears worker state only once the worker is confirmed stopped, preventing a second worker after reactivation.
 * Fixed: Uninstall no longer touches a running Fail2Ban worker's files, sweeps all NPP transients and cron hook instances, and no longer creates the uploads directory.
@@ -415,7 +415,7 @@ This layered approach keeps purges fast and safe even on large WooCommerce sites
 * Perf: The Advanced tab now opens 2.3x–2.7x faster on large caches.
 * Perf: Environment checks now run in a single shell call, cutting the shell processes spawned per minute under continuous admin traffic from 5 to 2.
 * Updated: Confirmed compatibility with WordPress 7.1.4.
-* Tested: Tested with Nginx (1.31.8), FUSE (3.18.3), bindfs (1.18.4), safexec (1.9.8), ripgrep (15.2.0), ngx_cache_purge (v2.3, v2.5, v3, v4), wget (1.25.0), wget2 (2.3.0).
+* Tested: Tested with Nginx (1.31.8), FUSE (3.18.3), bindfs (1.18.4), safexec (1.9.8), ripgrep (15.2.0), ngx_cache_purge denji branch (v2.3, v2.5, v3, v4), wget (1.25.0), wget2 (2.3.0).
 
 = 2.1.8 (2026-09-25) =
 
@@ -583,7 +583,7 @@ This plugin is developed and maintained by Hasan CALISIR.
 
 Bundled libraries, all MIT licensed: DataTables (datatables.net), Tempus Dominus (github.com/Eonasdan/tempus-dominus), Popper.js (github.com/popperjs/popper-core), jsVectorMap (github.com/themustafaomar/jsvectormap), and flag-icons (github.com/lipis/flag-icons).
 
-The optional HTTP Purge works with the ngx_cache_purge Nginx module, using the nginx-modules fork maintained at github.com/nginx-modules/ngx_cache_purge. The module is not bundled with this plugin; it is installed separately on your Nginx server.
+The optional HTTP Purge works with the denji branch of the ngx_cache_purge Nginx module, maintained at github.com/nginx-modules/ngx_cache_purge. The module is not bundled with this plugin; it is installed separately on your Nginx server.
 
 == Privacy Policy ==
 
