@@ -415,7 +415,7 @@ This layered approach keeps purges fast and safe even on large WooCommerce sites
 * Perf: The Advanced tab now opens 2.3x–2.7x faster on large caches.
 * Perf: Environment checks now run in a single shell call, cutting the shell processes spawned per minute under continuous admin traffic from 5 to 2.
 * Updated: Confirmed compatibility with WordPress 7.1.4.
-* Tested: Tested with Nginx (1.31.8), FUSE (3.18.3), bindfs (1.18.4), safexec (1.9.8), ripgrep (15.2.0), ngx_cache_purge denji branch (v2.3, v2.5, v3, v4), wget (1.25.0), wget2 (2.3.0).
+* Tested: Tested with Nginx (1.31.10), FUSE (3.18.3), bindfs (1.18.4), safexec (1.9.8), ripgrep (16.0.0), ngx_cache_purge denji branch (v2.3, v2.5, v3, v4), wget (1.25.0), wget2 (2.3.0).
 
 = 2.1.8 (2026-09-25) =
 
