@@ -585,6 +585,8 @@ Bundled libraries, all MIT licensed: DataTables (datatables.net), Tempus Dominus
 
 The optional HTTP Purge works with the denji branch of the ngx_cache_purge Nginx module, maintained at github.com/nginx-modules/ngx_cache_purge. The module is not bundled with this plugin; it is installed separately on your Nginx server.
 
+Optional command-line tools used by NPP: ripgrep (github.com/BurntSushi/ripgrep) for RG Purge, and GNU Wget (www.gnu.org/software/wget/) and GNU Wget2 (gitlab.com/gnuwget/wget2) for Preload. They are not bundled with this plugin; they are installed separately on your server.
+
 == Privacy Policy ==
 
 NPP does not collect usage telemetry. The optional anonymous usage reporting available before version 2.1.5, including its opt-in mechanism, has been removed.
