@@ -383,7 +383,7 @@ This layered approach keeps purges fast and safe even on large WooCommerce sites
 
 == Changelog ==
 
-= 2.1.9 (2026-11-01) =
+= 2.1.9 (2026-12-12) =
 
 * NEW: Dashboard "Nginx Cache Traffic Hit Ratio" — Displays real visitor HIT/MISS ratios from Nginx (ngx_cache_purge v4) with a 24-hour trend excluding "Preload All" runs.
 * NEW: "Varnish / Vinyl Cache Sync" — For setups where Varnish sits in front of the Nginx cache. After NPP purges Nginx cache it sends a PURGE request to the configured Varnish / Vinyl Cache addresses on Single Purge, Purge All and Preload All, before any preload starts.
@@ -414,8 +414,8 @@ This layered approach keeps purges fast and safe even on large WooCommerce sites
 * Perf: Optimized ripgrep prefiltering and canonical key generation in FP3/FP4 scans to prevent multi-spelling regex slowdowns on percent-encoded slugs.
 * Perf: The Advanced tab now opens 2.3x–2.7x faster on large caches.
 * Perf: Environment checks now run in a single shell call, cutting the shell processes spawned per minute under continuous admin traffic from 5 to 2.
-* Updated: Confirmed compatibility with WordPress 7.1.4.
-* Tested: Tested with Nginx (1.31.10), FUSE (3.18.3), bindfs (1.18.4), safexec (1.9.8), ripgrep (16.0.0), ngx_cache_purge denji branch (v2.3, v2.5, v3, v4), wget (1.25.0), wget2 (2.3.0).
+* Updated: Bundled DataTables assets to v3.1.8 (Responsive 4.1.1).
+* Tested: With Nginx (1.31.11), FUSE (3.18.3), bindfs (1.18.4), safexec (1.9.8), ripgrep (16.0.0), ngx_cache_purge denji branch (v2.3, v2.5, v3, v4), wget (1.25.0), wget2 (2.3.0).
 
 = 2.1.8 (2026-09-25) =
 
