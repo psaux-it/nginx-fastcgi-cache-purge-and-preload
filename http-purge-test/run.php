@@ -341,6 +341,19 @@ Q( R( 400, 'invalid_selector' ) );
 is_( nppp_http_purge_try_first( $U ), false, '400 invalid_selector -> false' );
 is_( locks_keys(), [], '400 per-URL: NO lock' );
 ok( notice_has( 'this URL only' ), '400 message' );
+/* module >= 4.0.4: 400 empty_selector (GHSA-rgwx-3r9w-p54r). Same per-URL fault as invalid_selector, whether the
+ * code arrives as the Cache-Purge-Code header or, with the header stripped by a proxy, only in the JSON body. */
+t_reset();
+Q( R( 400, 'empty_selector' ) );
+is_( nppp_http_purge_try_first( $U ), false, '400 empty_selector -> false' );
+is_( locks_keys(), [], '400 empty_selector per-URL: NO lock' );
+ok( notice_has( 'this URL only' ), '400 empty_selector message' );
+t_reset();
+Q( R( 400, '', '{"type":"about:blank","title":"Bad Request","status":400,"code":"empty_selector"}' ) );
+is_( nppp_http_purge_try_first( $U ), false, '400 empty_selector (JSON body only) -> false' );
+is_( locks_keys(), [], '400 empty_selector (JSON body only): NO lock' );
+is_( nppp_http_purge_classify( 'single', [ 'status' => 400, 'code' => 'empty_selector', 'body' => '' ] ), 'bad_selector', 'classify: empty_selector -> bad_selector' );
+ok( in_array( 'empty_selector', nppp_http_purge_known_codes(), true ), 'known codes include empty_selector' );
 foreach ( [ 400, 414, 431 ] as $st ) {
     t_reset(); Q( R( $st ) );
     is_( nppp_http_purge_try_first( $U ), false, "bare $st -> false" );
@@ -656,6 +669,9 @@ is_( last_ttl(), 300, 'all: internal_error 5 min' );
 t_reset(); Q( R( 400, 'invalid_selector' ) );
 is_( nppp_http_purge_all(), false, 'all: 400 -> false' );
 is_( locks_keys(), [], 'all: 400 no lock' );
+t_reset(); Q( R( 400, 'empty_selector' ) );
+is_( nppp_http_purge_all(), false, 'all: 400 empty_selector -> false' );
+is_( locks_keys(), [], 'all: 400 empty_selector no lock' );
 t_reset(); Q( E( 'cURL error 28: Operation timed out after 30001 milliseconds with 0 bytes received' ) );
 is_( nppp_http_purge_all(), false, 'all: read timeout -> false' );
 is_( locks_keys(), [], 'all: read timeout no lock' );

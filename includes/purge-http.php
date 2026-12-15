@@ -1745,7 +1745,7 @@ function nppp_http_purge_error_kind( string $message ): string {
 function nppp_http_purge_known_codes(): array {
     return [
         'purged', 'no_match', 'accepted', 'invalidated', 'status',
-        'refresh_complete', 'refresh_incomplete', 'invalid_selector', 'invalid_cursor',
+        'refresh_complete', 'refresh_incomplete', 'invalid_selector', 'empty_selector', 'invalid_cursor',
         'access_denied', 'method_not_allowed', 'cache_unavailable', 'key_mismatch',
         'delete_failed', 'scan_failed', 'internal_error',
     ];
@@ -1815,6 +1815,7 @@ function nppp_http_purge_classify( string $scope, array $res ): string {
         case 'invalid_cursor':
             return 'wrong_endpoint'; // the location is bound to the status or REFRESH handler
         case 'invalid_selector':
+        case 'empty_selector':   // module >= 4.0.4: an expression that expands to nothing never widens to the namespace
             return 'bad_selector';
         case 'access_denied':
             return 'denied';
